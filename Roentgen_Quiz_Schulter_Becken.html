@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Röntgen-Quiz – Schulter & Becken</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f4f6f8;
+    color: #1f2937;
+  }
+  .container {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 24px 16px 40px;
+  }
+  .card {
+    background: white;
+    border-radius: 18px;
+    padding: 28px;
+    box-shadow: 0 4px 18px rgba(0,0,0,.08);
+  }
+  h1 { margin-top: 0; font-size: 28px; }
+  h2 { font-size: 22px; }
+  .intro { line-height: 1.55; }
+  .badge {
+    display: inline-block;
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: #e8eef5;
+    font-size: 13px;
+    margin-bottom: 12px;
+  }
+  .progress {
+    height: 8px;
+    background: #e5e7eb;
+    border-radius: 99px;
+    overflow: hidden;
+    margin: 12px 0 22px;
+  }
+  .progress-bar {
+    height: 100%;
+    width: 0%;
+    background: #2563eb;
+    transition: width .25s ease;
+  }
+  .question { font-size: 20px; line-height: 1.4; margin-bottom: 18px; }
+  .answers { display: grid; gap: 10px; }
+  button.answer {
+    width: 100%;
+    text-align: left;
+    padding: 14px 16px;
+    border: 1px solid #d1d5db;
+    border-radius: 12px;
+    background: white;
+    cursor: pointer;
+    font-size: 16px;
+  }
+  button.answer:hover { background: #f9fafb; }
+  button.answer.correct { border-color: #15803d; background: #ecfdf5; }
+  button.answer.wrong { border-color: #b91c1c; background: #fef2f2; }
+  button.answer:disabled { cursor: default; }
+  .feedback {
+    margin-top: 18px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    line-height: 1.5;
+    display: none;
+  }
+  .feedback.correct { display: block; background: #ecfdf5; }
+  .feedback.wrong { display: block; background: #fef2f2; }
+  .primary {
+    margin-top: 18px;
+    border: 0;
+    border-radius: 12px;
+    padding: 13px 18px;
+    background: #2563eb;
+    color: white;
+    font-size: 16px;
+    cursor: pointer;
+  }
+  .primary:hover { background: #1d4ed8; }
+  .hidden { display: none; }
+  .score {
+    font-size: 34px;
+    font-weight: bold;
+    margin: 18px 0;
+  }
+  .source {
+    margin-top: 28px;
+    font-size: 13px;
+    color: #4b5563;
+    line-height: 1.5;
+  }
+  .source a { color: #2563eb; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="card" id="startScreen">
+    <span class="badge">MTR-Lernquiz</span>
+    <h1>Röntgen-Quiz: Schulter & Becken</h1>
+    <p class="intro">
+      In diesem Quiz werden Grundlagen zu zwei konventionellen Röntgenuntersuchungen
+      überprüft: Schulter a.p. und transskapulare Y-Aufnahme sowie Beckenübersicht a.p.
+      Die Fragen behandeln Lagerung, Bildkriterien und Anatomie.
+    </p>
+    <p class="intro"><strong>12 Fragen · 1 Punkt pro richtige Antwort</strong></p>
+    <button class="primary" onclick="startQuiz()">Quiz starten</button>
+    <div class="source">
+      Quellenbasis: Bundesärztekammer, KV Berlin – Leitfaden Skelettradiologie,
+      sowie Möller/Reif – Taschenatlas Einstelltechnik.
+    </div>
+  </div>
+
+  <div class="card hidden" id="quizScreen">
+    <span class="badge" id="category"></span>
+    <div id="questionNumber"></div>
+    <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
+    <div class="question" id="question"></div>
+    <div class="answers" id="answers"></div>
+    <div class="feedback" id="feedback"></div>
+    <button class="primary hidden" id="nextButton" onclick="nextQuestion()">Nächste Frage</button>
+  </div>
+
+  <div class="card hidden" id="resultScreen">
+    <span class="badge">Auswertung</span>
+    <h1>Quiz beendet!</h1>
+    <div class="score" id="score"></div>
+    <p id="resultText"></p>
+    <button class="primary" onclick="restartQuiz()">Quiz erneut starten</button>
+  </div>
+</div>
+
+<script>
+const questions = [
+  {
+    category: "Schulter – Lagerung",
+    q: "Wie wird die zu untersuchende Schulter für die Y-Aufnahme grundsätzlich zum Detektor eingestellt?",
+    answers: [
+      "Der Patient bleibt frontal zum Detektor stehen.",
+      "Der Oberkörper wird schräg gedreht, sodass die Scapula möglichst tangential abgebildet wird.",
+      "Der Patient liegt auf dem Bauch.",
+      "Beide Schultern werden vom Detektor weg gedreht."
+    ],
+    correct: 1,
+    explanation: "Durch die schräge Einstellung wird die Scapula passend zur Aufnahmeebene ausgerichtet, sodass die typische Y-Darstellung entsteht."
+  },
+  {
+    category: "Schulter – Lagerung",
+    q: "Welche Armstellung wird bei der beschriebenen Standardposition der Schulter-Y-Aufnahme verwendet?",
+    answers: [
+      "Die Hand der untersuchten Seite liegt auf der Bauchmitte.",
+      "Beide Arme werden über den Kopf genommen.",
+      "Der Arm wird maximal nach hinten gestreckt.",
+      "Die Hand liegt hinter dem Kopf."
+    ],
+    correct: 0,
+    explanation: "In der beschriebenen Einstelltechnik ruht die Hand der untersuchten Seite auf der Bauchmitte."
+  },
+  {
+    category: "Schulter – Bildkriterium",
+    q: "Wie soll sich die Scapula bei einer korrekt eingestellten Y-Aufnahme darstellen?",
+    answers: [
+      "Kreisförmig",
+      "T-förmig",
+      "Y-förmig",
+      "Rechteckig"
+    ],
+    correct: 2,
+    explanation: "Die Scapula soll in der tangentialen Projektion charakteristisch Y-förmig erscheinen."
+  },
+  {
+    category: "Schulter – Bildkriterium",
+    q: "Welche Aussage beschreibt ein wichtiges Qualitätskriterium der Schulteraufnahme?",
+    answers: [
+      "Die relevanten knöchernen Strukturen dürfen durch die Seitenmarkierung überlagert werden.",
+      "Die charakteristischen Bildmerkmale müssen adäquat dargestellt sein.",
+      "Eine genaue Darstellung der gelenknahen Knochen ist nicht erforderlich.",
+      "Eine starke Überlagerung ist bei einer Schulteraufnahme grundsätzlich normal."
+    ],
+    correct: 1,
+    explanation: "Die charakteristischen Bildmerkmale müssen ausreichend dargestellt und beurteilbar sein. Relevante Strukturen sollen nicht unnötig durch die Seitenbezeichnung überlagert werden."
+  },
+  {
+    category: "Schulter – Anatomie",
+    q: "Welche Struktur bildet einen der beiden oberen Schenkel des Y der Scapula?",
+    answers: [
+      "Acromion",
+      "Humerus",
+      "Clavicula",
+      "Olecranon"
+    ],
+    correct: 0,
+    explanation: "Acromion und Processus coracoideus bilden die beiden oberen Schenkel der Y-Darstellung."
+  },
+  {
+    category: "Schulter – Anwendung",
+    q: "Wofür kann die Schulter-Y-Aufnahme unter anderem eingesetzt werden?",
+    answers: [
+      "Zur Beurteilung der Schulterstellung bzw. einer Luxation",
+      "Zur Darstellung des Kniegelenks",
+      "Zur Beurteilung der Lendenwirbelsäule",
+      "Zur Darstellung des Beckens"
+    ],
+    correct: 0,
+    explanation: "Die Y-Projektion gehört zu den Standardprojektionen der Schulter und kann unter anderem zur Beurteilung der Stellung des Humeruskopfes zur Gelenkpfanne beitragen."
+  },
+  {
+    category: "Becken – Lagerung",
+    q: "Welche Lagerung wird für die Beckenübersicht a.p. typischerweise verwendet?",
+    answers: [
+      "Rückenlage",
+      "Bauchlage",
+      "Seitenlage",
+      "Sitzend mit nach vorne geneigtem Oberkörper"
+    ],
+    correct: 0,
+    explanation: "Die Beckenübersicht a.p. wird typischerweise in Rückenlage durchgeführt."
+  },
+  {
+    category: "Becken – Lagerung",
+    q: "Wie werden die Beine bei der üblichen Beckenübersicht a.p. positioniert?",
+    answers: [
+      "Stark nach außen rotiert",
+      "Gestreckt und leicht nach innen rotiert",
+      "Stark angewinkelt",
+      "Überkreuzt"
+    ],
+    correct: 1,
+    explanation: "Bei der beschriebenen Standardtechnik werden die Beine gestreckt und leicht nach innen rotiert. Bei Trauma oder anderen speziellen Fragestellungen kann davon abgewichen werden."
+  },
+  {
+    category: "Becken – Bildkriterium",
+    q: "Warum ist eine symmetrische Darstellung des Beckens wichtig?",
+    answers: [
+      "Damit die Beckenhälften miteinander vergleichbar sind.",
+      "Damit nur die rechte Hüfte dargestellt wird.",
+      "Damit die Wirbelsäule nicht sichtbar ist.",
+      "Damit die Aufnahme kleiner eingeblendet werden kann."
+    ],
+    correct: 0,
+    explanation: "Die symmetrische Darstellung der Beckenhälften ist ein wichtiges Qualitätsmerkmal und erleichtert die Beurteilung."
+  },
+  {
+    category: "Becken – Bildkriterium",
+    q: "Welche Aussage gehört zu den Qualitätskriterien einer Beckenübersicht?",
+    answers: [
+      "Die knöchernen Konturen sollen vollständig dargestellt sein.",
+      "Die Trochanteren dürfen fehlen.",
+      "Die Spongiosa muss nicht erkennbar sein.",
+      "Eine asymmetrische Darstellung ist unproblematisch."
+    ],
+    correct: 0,
+    explanation: "Zu den Qualitätskriterien gehören unter anderem die vollständige Darstellung der knöchernen Konturen, die Darstellung der Trochanteren und die Differenzierbarkeit der regionaltypischen Spongiosa."
+  },
+  {
+    category: "Becken – Anatomie",
+    q: "Welche drei Knochen bilden gemeinsam das Hüftbein (Os coxae)?",
+    answers: [
+      "Os ilium, Os ischii und Os pubis",
+      "Femur, Tibia und Fibula",
+      "Scapula, Clavicula und Humerus",
+      "Sternum, Rippen und Clavicula"
+    ],
+    correct: 0,
+    explanation: "Das Hüftbein besteht aus Darmbein (Os ilium), Sitzbein (Os ischii) und Schambein (Os pubis)."
+  },
+  {
+    category: "Becken – Anatomie",
+    q: "Welche Struktur bildet die Gelenkpfanne des Hüftgelenks?",
+    answers: [
+      "Foramen obturatum",
+      "Acetabulum",
+      "Os coccygis",
+      "Crista iliaca"
+    ],
+    correct: 1,
+    explanation: "Das Acetabulum ist die Gelenkpfanne des Hüftgelenks und artikuliert mit dem Femurkopf."
+  }
+];
+
+let current = 0;
+let score = 0;
+let answered = false;
+
+function startQuiz() {
+  current = 0;
+  score = 0;
+  answered = false;
+  document.getElementById("startScreen").classList.add("hidden");
+  document.getElementById("resultScreen").classList.add("hidden");
+  document.getElementById("quizScreen").classList.remove("hidden");
+  showQuestion();
+}
+
+function showQuestion() {
+  answered = false;
+  const item = questions[current];
+  document.getElementById("category").textContent = item.category;
+  document.getElementById("questionNumber").textContent = `Frage ${current + 1} von ${questions.length}`;
+  document.getElementById("progressBar").style.width = `${((current + 1) / questions.length) * 100}%`;
+  document.getElementById("question").textContent = item.q;
+
+  const answers = document.getElementById("answers");
+  answers.innerHTML = "";
+
+  item.answers.forEach((answer, index) => {
+    const button = document.createElement("button");
+    button.className = "answer";
+    button.textContent = `${String.fromCharCode(65 + index)}) ${answer}`;
+    button.onclick = () => selectAnswer(index, button);
+    answers.appendChild(button);
+  });
+
+  const feedback = document.getElementById("feedback");
+  feedback.className = "feedback";
+  feedback.innerHTML = "";
+  document.getElementById("nextButton").classList.add("hidden");
+}
+
+function selectAnswer(index, clickedButton) {
+  if (answered) return;
+  answered = true;
+
+  const item = questions[current];
+  const buttons = document.querySelectorAll(".answer");
+  buttons.forEach((button, i) => {
+    button.disabled = true;
+    if (i === item.correct) button.classList.add("correct");
+  });
+
+  const feedback = document.getElementById("feedback");
+
+  if (index === item.correct) {
+    score++;
+    feedback.className = "feedback correct";
+    feedback.innerHTML = `<strong>✓ Richtig!</strong><br>${item.explanation}`;
+  } else {
+    clickedButton.classList.add("wrong");
+    feedback.className = "feedback wrong";
+    feedback.innerHTML = `<strong>✗ Leider falsch.</strong><br><strong>Richtige Antwort:</strong> ${String.fromCharCode(65 + item.correct)}) ${item.answers[item.correct]}<br><br>${item.explanation}`;
+  }
+
+  document.getElementById("nextButton").classList.remove("hidden");
+  document.getElementById("nextButton").textContent =
+    current === questions.length - 1 ? "Ergebnis anzeigen" : "Nächste Frage";
+}
+
+function nextQuestion() {
+  if (current < questions.length - 1) {
+    current++;
+    showQuestion();
+  } else {
+    showResult();
+  }
+}
+
+function showResult() {
+  document.getElementById("quizScreen").classList.add("hidden");
+  document.getElementById("resultScreen").classList.remove("hidden");
+
+  const percent = Math.round((score / questions.length) * 100);
+  document.getElementById("score").textContent = `${score} / ${questions.length} Punkte`;
+
+  let text;
+  if (percent >= 90) {
+    text = "Sehr gut! Du beherrschst die wichtigsten Grundlagen zu Schulter und Becken.";
+  } else if (percent >= 75) {
+    text = "Gut gemacht! Die Grundlagen sitzen bereits gut.";
+  } else if (percent >= 50) {
+    text = "Solide Grundlage. Einige Bereiche solltest du noch einmal wiederholen.";
+  } else {
+    text = "Schau dir Lagerung, Bildkriterien und Anatomie noch einmal an und versuche das Quiz erneut.";
+  }
+  document.getElementById("resultText").textContent = text;
+}
+
+function restartQuiz() {
+  startQuiz();
+}
+</script>
+</body>
+</html>
